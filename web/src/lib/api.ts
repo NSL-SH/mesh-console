@@ -594,6 +594,10 @@ export interface GuardSync {
     generatedAt?: string
     /** imported entries per origin (nsl-fleet, nsl-<list>) */
     entries?: Record<string, number>
+    /** addresses covered per origin, IPv6 ranges left out (guard-sync >= this change) */
+    addresses?: Record<string, number>
+    /** IPv6 ranges per origin */
+    ranges6?: Record<string, number>
     added: number
     deleted: number
     kept: number

@@ -68,10 +68,9 @@
 
   // Where a ban comes from, in the owner's words.
   const LISTS: Record<string, string> = {
-    'nsl-fleet': 'Fleet (reported by several boxes)',
+    'nsl-fleet': 'nsl.sh fleet blocklist',
     'nsl-spamhaus-drop': 'Spamhaus DROP',
     'nsl-dshield': 'DShield (SANS ISC)',
-    'nsl-feodo': 'abuse.ch Feodo Tracker',
     'nsl-blocklist-de': 'blocklist.de',
   }
   function originLabel(origin: string): string {
@@ -91,8 +90,19 @@
     return `${min}m`
   }
 
-  const importedCounts = $derived(Object.entries(status?.sync?.lastImport?.entries ?? {}).sort((a, b) => b[1] - a[1]))
-  const importedTotal = $derived(importedCounts.reduce((n, [, c]) => n + c, 0))
+  // Per source: the addresses it covers (a DShield /24 is 256), IPv6 ranges apart. An older
+  // guard-sync records entries only; the fleet row is always shown, at 0 until a quorum.
+  const importedCounts = $derived.by(() => {
+    const li = status?.sync?.lastImport
+    const counts = { ...(li?.addresses ?? li?.entries ?? {}) }
+    counts['nsl-fleet'] ??= 0
+    const origins = new Set([...Object.keys(counts), ...Object.keys(li?.ranges6 ?? {})])
+    return [...origins]
+      .map((origin) => ({ origin, n: counts[origin] ?? 0, ranges6: li?.ranges6?.[origin] ?? 0 }))
+      .sort((a, b) => b.n - a.n)
+  })
+  const importedTotal = $derived(importedCounts.reduce((n, c) => n + c.n, 0))
+  const countsAreAddresses = $derived(!!status?.sync?.lastImport?.addresses)
 </script>
 
 {#if error && !info}
@@ -131,15 +141,27 @@
       {:else}
         {@const li = status.sync.lastImport}
         <p class="small">
-          <strong>{importedTotal.toLocaleString()}</strong> addresses and ranges banned from the fleet list, refreshed
+          <strong>{importedTotal.toLocaleString()}</strong>
+          {countsAreAddresses ? 'addresses' : 'addresses and ranges'} banned from the fleet list, refreshed
           {ago(li.ok)}.
           {#if li.allowlisted}<span class="subtle">{li.allowlisted} left out: allowed on this box.</span>{/if}
         </p>
         <ul class="sources small">
-          {#each importedCounts as [origin, n] (origin)}
-            <li><span>{originLabel(origin)}</span> <span class="mono">{n.toLocaleString()}</span></li>
+          {#each importedCounts as c (c.origin)}
+            <li>
+              <span>{originLabel(c.origin)}</span>
+              <span class="mono"
+                >{c.n.toLocaleString()}{#if c.ranges6}<span class="subtle"> + {c.ranges6.toLocaleString()} IPv6 ranges</span>{/if}</span
+              >
+            </li>
           {/each}
         </ul>
+        {#if !importedCounts.find((c) => c.origin === 'nsl-fleet')?.n}
+          <p class="subtle small">
+            The nsl.sh fleet blocklist bans an address once boxes of three different owners report it within a day. Empty
+            for now: no address has been reported that widely.
+          </p>
+        {/if}
         {#if li.error}<p class="small warn-text">Last refresh failed: {li.error}</p>{/if}
       {/if}
       <p class="subtle small">
@@ -236,7 +258,7 @@
     {/if}
 
     <p class="wide subtle small">
-      Public lists: Spamhaus DROP, DShield (SANS Internet Storm Center), abuse.ch Feodo Tracker, blocklist.de.
+      Public lists: Spamhaus DROP, DShield (SANS Internet Storm Center), blocklist.de.
     </p>
   </div>
 {/if}
