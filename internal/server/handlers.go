@@ -598,8 +598,8 @@ type primaryForm struct {
 
 func (s *Server) primaryFormState(env meshenv.Env) primaryForm {
 	f := primaryForm{
-		Setting:  orDefault(env.Get("MESH_PRIMARY_FORM"), "dot"),
-		Active:   orDefault(env.Get("PRIMARY_FORM_ACTIVE"), "dash"),
+		Setting: orDefault(env.Get("MESH_PRIMARY_FORM"), "dot"),
+		Active:  orDefault(env.Get("PRIMARY_FORM_ACTIVE"), "dash"),
 	}
 	if s.templateHasTool(hostverb.SetPrimaryFormTool) {
 		f.Editable = true

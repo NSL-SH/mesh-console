@@ -16,10 +16,10 @@ func tunnel(scheme string) backend.Route {
 
 func TestInfer(t *testing.T) {
 	cases := []struct {
-		name          string
-		routes        []backend.Route
-		ttl           int
-		mode, gw     Mode
+		name     string
+		routes   []backend.Route
+		ttl      int
+		mode, gw Mode
 	}{
 		{"nothing registered", nil, -2, ModeOffline, ModeOffline},
 		{"agent and tunnel", []backend.Route{tunnel("https"), tunnel("http"), agentDomain("https"), agentDomain("http")}, 500, ModeDirect, ModeDirect},
