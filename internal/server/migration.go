@@ -115,7 +115,7 @@ func (s *Server) handleMigrationKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if res.ExitCode != 0 {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "could not create the migration key", "output": res.Output})
+		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "could not create the migration key", "output": res.Shown()})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"key": lastLineWith(res.Output, "ssh-")})
@@ -135,7 +135,7 @@ func (s *Server) handleMigrationPreflight(w http.ResponseWriter, r *http.Request
 	}
 	verdict := lastJSONLine(res.Output)
 	if verdict == nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "the preflight did not complete", "output": res.Output})
+		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "the preflight did not complete", "output": res.Shown()})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"preflight": verdict})
@@ -157,7 +157,7 @@ func (s *Server) handleMigrationStart(w http.ResponseWriter, r *http.Request) {
 	case hostverb.ExitBusy:
 		writeError(w, http.StatusConflict, "a migration is already running on this box")
 	default:
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "the migration did not start", "output": res.Output})
+		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "the migration did not start", "output": res.Shown()})
 	}
 }
 

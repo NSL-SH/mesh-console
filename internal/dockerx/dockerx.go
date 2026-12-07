@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -253,9 +254,37 @@ func (c *Client) RunnerBusy(ctx context.Context) (bool, error) {
 }
 
 // RunResult is a synchronous verb's outcome.
+//
+// Output is the verb's whole output (up to maxRunOutput), because some verbs answer
+// with one JSON line the console parses: `guard.sh status` lists every local ban and
+// passed 16 KB on a test box. Keeping only an 8 KB tail cut that line's head off and
+// the Protection page could not read the guard at all. What reaches the browser is
+// still the tail (MarshalJSON): a verb's log is for reading, not for shipping whole.
 type RunResult struct {
 	ExitCode int64  `json:"exitCode"`
 	Output   string `json:"output"`
+}
+
+const (
+	// maxRunOutput bounds what the console holds of one verb's output.
+	maxRunOutput = 4 << 20
+	// shownRunOutput is the tail of it a JSON response carries.
+	shownRunOutput = 8000
+)
+
+// tail keeps the last n bytes of s, marked with a leading ellipsis when cut.
+func tail(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return "…" + s[len(s)-n:]
+}
+
+// MarshalJSON sends the output's tail only; Output itself stays whole for parsing.
+func (r RunResult) MarshalJSON() ([]byte, error) {
+	type wire RunResult
+	r.Output = tail(r.Output, shownRunOutput)
+	return json.Marshal(wire(r))
 }
 
 // RunOnHost runs argv in the HOST's mount, UTS, IPC, network and PID
@@ -337,9 +366,8 @@ func (c *Client) RunOnHost(ctx context.Context, image string, argv []string, det
 	defer rc.Close()
 	var out bytes.Buffer
 	_, _ = stdcopy.StdCopy(&out, &out, rc)
-	text := out.String()
-	if len(text) > 8000 {
-		text = "…" + text[len(text)-8000:]
-	}
-	return &RunResult{ExitCode: code, Output: text}, nil
+	return &RunResult{ExitCode: code, Output: tail(out.String(), maxRunOutput)}, nil
 }
+
+// Shown is the output's tail, as a JSON response carries it.
+func (r RunResult) Shown() string { return tail(r.Output, shownRunOutput) }
