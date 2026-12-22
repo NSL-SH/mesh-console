@@ -1,0 +1,836 @@
+{
+ "version": "2.4.0",
+ "services": [
+  {
+   "service_name": "Telegram",
+   "service_url": "https://telegram.org/",
+   "setup_url": "https://appriseit.com/services/telegram/",
+   "details": {
+    "templates": [
+     "{schema}://{bot_token}",
+     "{schema}://{bot_token}/{targets}"
+    ],
+    "tokens": {
+     "bot_token": {
+      "name": "Bot Token",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "regex": [
+       "^(bot)?(?P<key>[0-9]+:[a-z0-9_-]+)$",
+       "i"
+      ],
+      "map_to": "bot_token"
+     },
+     "target_user": {
+      "name": "Target Chat ID",
+      "type": "string",
+      "map_to": "targets",
+      "regex": [
+       "^((-?[0-9]{1,32})|([a-z_-][a-z0-9_-]+))$",
+       "i"
+      ],
+      "required": false,
+      "private": false
+     },
+     "targets": {
+      "name": "Targets",
+      "type": "list:string",
+      "map_to": "targets",
+      "delim": [
+       "/"
+      ],
+      "group": "{'target_user'}",
+      "required": false,
+      "private": false
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "telegram",
+       "tgram"
+      ],
+      "map_to": "schema",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": true,
+   "category": "native",
+   "protocols": null,
+   "secure_protocols": [
+    "tgram",
+    "telegram"
+   ]
+  },
+  {
+   "service_name": "JSON",
+   "service_url": null,
+   "setup_url": "https://appriseit.com/services/json/",
+   "details": {
+    "templates": [
+     "{schema}://{host}",
+     "{schema}://{host}:{port}",
+     "{schema}://{user}@{host}",
+     "{schema}://{user}@{host}:{port}",
+     "{schema}://{user}:{password}@{host}",
+     "{schema}://{user}:{password}@{host}:{port}",
+     "{schema}://{user}:{password}@{host}:{port}{path}"
+    ],
+    "tokens": {
+     "host": {
+      "name": "Hostname",
+      "type": "string",
+      "required": true,
+      "map_to": "host",
+      "private": false
+     },
+     "port": {
+      "name": "Port",
+      "type": "int",
+      "min": 1,
+      "max": 65535,
+      "map_to": "port",
+      "required": false,
+      "private": false
+     },
+     "user": {
+      "name": "Username",
+      "type": "string",
+      "map_to": "user",
+      "required": false,
+      "private": false
+     },
+     "password": {
+      "name": "Password",
+      "type": "string",
+      "private": true,
+      "map_to": "password",
+      "required": false
+     },
+     "path": {
+      "name": "Path",
+      "type": "string",
+      "map_to": "fullpath",
+      "default": "/",
+      "required": false,
+      "private": false
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "json",
+       "jsons"
+      ],
+      "map_to": "schema",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": true,
+   "category": "native",
+   "protocols": [
+    "json"
+   ],
+   "secure_protocols": [
+    "jsons"
+   ]
+  },
+  {
+   "service_name": "Free-Mobile",
+   "service_url": "https://mobile.free.fr/",
+   "setup_url": "https://appriseit.com/services/freemobile/",
+   "details": {
+    "templates": [
+     "{schema}://{user}@{password}"
+    ],
+    "tokens": {
+     "user": {
+      "name": "Username",
+      "type": "string",
+      "required": true,
+      "map_to": "user",
+      "private": false
+     },
+     "password": {
+      "name": "Password",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "map_to": "password"
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "freemobile"
+      ],
+      "map_to": "schema",
+      "default": "freemobile",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": false,
+   "category": "native",
+   "protocols": null,
+   "secure_protocols": [
+    "freemobile"
+   ]
+  },
+  {
+   "service_name": "Slack",
+   "service_url": "https://slack.com/",
+   "setup_url": "https://appriseit.com/services/slack/",
+   "details": {
+    "templates": [
+     "{schema}://{token_a}/{token_b}/{token_c}",
+     "{schema}://{botname}@{token_a}/{token_b}/{token_c}",
+     "{schema}://{token_a}/{token_b}/{token_c}/{targets}",
+     "{schema}://{botname}@{token_a}/{token_b}/{token_c}/{targets}",
+     "{schema}://{access_token}/",
+     "{schema}://{access_token}/{targets}",
+     "{schema}://{botname}@{access_token}/",
+     "{schema}://{botname}@{access_token}/{targets}",
+     "{schema}://{workflow_path}/"
+    ],
+    "tokens": {
+     "botname": {
+      "name": "Bot Name",
+      "type": "string",
+      "map_to": "user",
+      "required": false,
+      "private": false
+     },
+     "access_token": {
+      "name": "OAuth Access Token",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "regex": [
+       "^(?:xoxe\\.)?xox[abp]-[A-Z0-9-]+$",
+       "i"
+      ],
+      "map_to": "access_token"
+     },
+     "token_a": {
+      "name": "Token A",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "regex": [
+       "^[A-Z0-9]+$",
+       "i"
+      ],
+      "map_to": "token_a"
+     },
+     "token_b": {
+      "name": "Token B",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "regex": [
+       "^[A-Z0-9]+$",
+       "i"
+      ],
+      "map_to": "token_b"
+     },
+     "token_c": {
+      "name": "Token C",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "regex": [
+       "^[A-Za-z0-9]+$",
+       "i"
+      ],
+      "map_to": "token_c"
+     },
+     "target_encoded_id": {
+      "name": "Target Encoded ID",
+      "type": "string",
+      "prefix": "+",
+      "map_to": "targets",
+      "required": false,
+      "private": false
+     },
+     "target_email": {
+      "name": "Target Email",
+      "type": "email",
+      "map_to": "targets",
+      "required": false,
+      "private": false
+     },
+     "target_user": {
+      "name": "Target User",
+      "type": "string",
+      "prefix": "@",
+      "map_to": "targets",
+      "required": false,
+      "private": false
+     },
+     "target_channels": {
+      "name": "Target Channel",
+      "type": "string",
+      "prefix": "#",
+      "map_to": "targets",
+      "required": false,
+      "private": false
+     },
+     "targets": {
+      "name": "Targets",
+      "type": "list:string",
+      "map_to": "targets",
+      "delim": [
+       "/"
+      ],
+      "group": "{'target_email', 'target_user', 'target_encoded_id', 'target_channels'}",
+      "required": false,
+      "private": false
+     },
+     "workflow_path": {
+      "name": "Workflow Path",
+      "type": "string",
+      "private": true,
+      "map_to": "workflow_path",
+      "required": false
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "slack"
+      ],
+      "map_to": "schema",
+      "default": "slack",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": true,
+   "category": "native",
+   "protocols": null,
+   "secure_protocols": [
+    "slack"
+   ]
+  },
+  {
+   "service_name": "ntfy",
+   "service_url": "https://ntfy.sh/",
+   "setup_url": "https://appriseit.com/services/ntfy/",
+   "details": {
+    "templates": [
+     "{schema}://{topic}",
+     "{schema}://{host}/{targets}",
+     "{schema}://{host}:{port}/{targets}",
+     "{schema}://{user}@{host}/{targets}",
+     "{schema}://{user}@{host}:{port}/{targets}",
+     "{schema}://{user}:{password}@{host}/{targets}",
+     "{schema}://{user}:{password}@{host}:{port}/{targets}",
+     "{schema}://{token}@{host}/{targets}",
+     "{schema}://{token}@{host}:{port}/{targets}"
+    ],
+    "tokens": {
+     "host": {
+      "name": "Hostname",
+      "type": "string",
+      "map_to": "host",
+      "required": false,
+      "private": false
+     },
+     "port": {
+      "name": "Port",
+      "type": "int",
+      "min": 1,
+      "max": 65535,
+      "map_to": "port",
+      "required": false,
+      "private": false
+     },
+     "user": {
+      "name": "Username",
+      "type": "string",
+      "map_to": "user",
+      "required": false,
+      "private": false
+     },
+     "password": {
+      "name": "Password",
+      "type": "string",
+      "private": true,
+      "map_to": "password",
+      "required": false
+     },
+     "token": {
+      "name": "Token",
+      "type": "string",
+      "private": true,
+      "map_to": "token",
+      "required": false
+     },
+     "topic": {
+      "name": "Topic",
+      "type": "string",
+      "map_to": "targets",
+      "regex": [
+       "^[a-z0-9_-]{1,64}$",
+       "i"
+      ],
+      "required": false,
+      "private": false
+     },
+     "targets": {
+      "name": "Targets",
+      "type": "list:string",
+      "required": true,
+      "map_to": "targets",
+      "delim": [
+       "/"
+      ],
+      "group": "{'topic'}",
+      "private": false
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "ntfy",
+       "ntfys"
+      ],
+      "map_to": "schema",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": true,
+   "category": "native",
+   "protocols": [
+    "ntfy"
+   ],
+   "secure_protocols": [
+    "ntfys"
+   ]
+  },
+  {
+   "service_name": "Discord",
+   "service_url": "https://discord.com/",
+   "setup_url": "https://appriseit.com/services/discord/",
+   "details": {
+    "templates": [
+     "{schema}://{webhook_id}/{webhook_token}",
+     "{schema}://{botname}@{webhook_id}/{webhook_token}"
+    ],
+    "tokens": {
+     "botname": {
+      "name": "Bot Name",
+      "type": "string",
+      "map_to": "user",
+      "required": false,
+      "private": false
+     },
+     "webhook_id": {
+      "name": "Webhook ID",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "map_to": "webhook_id"
+     },
+     "webhook_token": {
+      "name": "Webhook Token",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "map_to": "webhook_token"
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "discord"
+      ],
+      "map_to": "schema",
+      "default": "discord",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": true,
+   "category": "native",
+   "protocols": null,
+   "secure_protocols": [
+    "discord"
+   ]
+  },
+  {
+   "service_name": "Twilio",
+   "service_url": "https://www.twilio.com/",
+   "setup_url": "https://appriseit.com/services/twilio/",
+   "details": {
+    "templates": [
+     "{schema}://{account_sid}:{auth_token}@{from_phone}",
+     "{schema}://{account_sid}:{auth_token}@{from_phone}/{targets}"
+    ],
+    "tokens": {
+     "account_sid": {
+      "name": "Account SID",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "regex": [
+       "^AC[a-f0-9]+$",
+       "i"
+      ],
+      "map_to": "account_sid"
+     },
+     "auth_token": {
+      "name": "Auth Token",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "regex": [
+       "^[a-z0-9]+$",
+       "i"
+      ],
+      "map_to": "auth_token"
+     },
+     "from_phone": {
+      "name": "From Phone No",
+      "type": "string",
+      "required": true,
+      "regex": [
+       "^([a-z]+:)?\\+?[0-9\\s)(+-]+$",
+       "i"
+      ],
+      "map_to": "source",
+      "private": false
+     },
+     "target_phone": {
+      "name": "Target Phone No",
+      "type": "string",
+      "prefix": "+",
+      "regex": [
+       "^([a-z]+:)?[0-9\\s)(+-]+$",
+       "i"
+      ],
+      "map_to": "targets",
+      "required": false,
+      "private": false
+     },
+     "short_code": {
+      "name": "Target Short Code",
+      "type": "string",
+      "regex": [
+       "^[0-9]{5,6}$",
+       "i"
+      ],
+      "map_to": "targets",
+      "required": false,
+      "private": false
+     },
+     "targets": {
+      "name": "Targets",
+      "type": "list:string",
+      "map_to": "targets",
+      "delim": [
+       "/"
+      ],
+      "group": "{'short_code', 'target_phone'}",
+      "required": false,
+      "private": false
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "twilio"
+      ],
+      "map_to": "schema",
+      "default": "twilio",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": false,
+   "category": "native",
+   "protocols": null,
+   "secure_protocols": [
+    "twilio"
+   ]
+  },
+  {
+   "service_name": "WhatsApp",
+   "service_url": "https://developers.facebook.com/docs/whatsapp/cloud-api/get-started",
+   "setup_url": "https://appriseit.com/services/whatsapp/",
+   "details": {
+    "templates": [
+     "{schema}://{token}@{from_phone_id}/{targets}",
+     "{schema}://{template}:{token}@{from_phone_id}/{targets}"
+    ],
+    "tokens": {
+     "token": {
+      "name": "Access Token",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "regex": [
+       "^[a-z0-9]+$",
+       "i"
+      ],
+      "map_to": "token"
+     },
+     "template": {
+      "name": "Template Name",
+      "type": "string",
+      "required": false,
+      "regex": [
+       "^[^\\s]+$",
+       "i"
+      ],
+      "map_to": "template",
+      "private": false
+     },
+     "from_phone_id": {
+      "name": "From Phone ID",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "regex": [
+       "^[0-9]+$",
+       "i"
+      ],
+      "map_to": "from_phone_id"
+     },
+     "language": {
+      "name": "Language",
+      "type": "string",
+      "default": "en_US",
+      "regex": [
+       "^[^0-9\\s]+$",
+       "i"
+      ],
+      "map_to": "language",
+      "required": false,
+      "private": false
+     },
+     "target_phone": {
+      "name": "Target Phone No",
+      "type": "string",
+      "prefix": "+",
+      "regex": [
+       "^[0-9\\s)(+-]+$",
+       "i"
+      ],
+      "map_to": "targets",
+      "required": false,
+      "private": false
+     },
+     "target_group": {
+      "name": "Target Group ID",
+      "type": "string",
+      "prefix": "#",
+      "regex": [
+       "^[0-9]{16,}$",
+       "i"
+      ],
+      "map_to": "targets",
+      "required": false,
+      "private": false
+     },
+     "targets": {
+      "name": "Targets",
+      "type": "list:string",
+      "required": true,
+      "map_to": "targets",
+      "delim": [
+       "/"
+      ],
+      "group": "{'target_group', 'target_phone'}",
+      "private": false
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "whatsapp"
+      ],
+      "map_to": "schema",
+      "default": "whatsapp",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": false,
+   "category": "native",
+   "protocols": null,
+   "secure_protocols": [
+    "whatsapp"
+   ]
+  },
+  {
+   "service_name": "Gotify",
+   "service_url": "https://github.com/gotify/server",
+   "setup_url": "https://appriseit.com/services/gotify/",
+   "details": {
+    "templates": [
+     "{schema}://{host}/{token}",
+     "{schema}://{host}:{port}/{token}",
+     "{schema}://{host}{path}{token}",
+     "{schema}://{host}:{port}{path}{token}"
+    ],
+    "tokens": {
+     "token": {
+      "name": "Token",
+      "type": "string",
+      "private": true,
+      "required": true,
+      "map_to": "token"
+     },
+     "host": {
+      "name": "Hostname",
+      "type": "string",
+      "required": true,
+      "map_to": "host",
+      "private": false
+     },
+     "path": {
+      "name": "Path",
+      "type": "string",
+      "map_to": "fullpath",
+      "default": "/",
+      "required": false,
+      "private": false
+     },
+     "port": {
+      "name": "Port",
+      "type": "int",
+      "min": 1,
+      "max": 65535,
+      "map_to": "port",
+      "required": false,
+      "private": false
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "gotify",
+       "gotifys"
+      ],
+      "map_to": "schema",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": false,
+   "category": "native",
+   "protocols": [
+    "gotify"
+   ],
+   "secure_protocols": [
+    "gotifys"
+   ]
+  },
+  {
+   "service_name": "E-Mail",
+   "service_url": null,
+   "setup_url": "https://appriseit.com/services/email/",
+   "details": {
+    "templates": [
+     "{schema}://{host}",
+     "{schema}://{host}:{port}",
+     "{schema}://{host}:{port}/{targets}",
+     "{schema}://{host}/{targets}",
+     "{schema}://{user}@{host}",
+     "{schema}://{user}@{host}/{targets}",
+     "{schema}://{user}@{host}:{port}",
+     "{schema}://{user}@{host}/{targets}",
+     "{schema}://{user}@{host}:{port}/{targets}",
+     "{schema}://{user}:{password}@{host}",
+     "{schema}://{user}:{password}@{host}/{targets}",
+     "{schema}://{user}:{password}@{host}:{port}",
+     "{schema}://{user}:{password}@{host}:{port}/{targets}"
+    ],
+    "tokens": {
+     "user": {
+      "name": "User Name",
+      "type": "string",
+      "map_to": "user",
+      "required": false,
+      "private": false
+     },
+     "password": {
+      "name": "Password",
+      "type": "string",
+      "private": true,
+      "map_to": "password",
+      "required": false
+     },
+     "host": {
+      "name": "Domain",
+      "type": "string",
+      "required": true,
+      "map_to": "host",
+      "private": false
+     },
+     "port": {
+      "name": "Port",
+      "type": "int",
+      "min": 1,
+      "max": 65535,
+      "map_to": "port",
+      "required": false,
+      "private": false
+     },
+     "target_email": {
+      "name": "Target Email",
+      "type": "string",
+      "map_to": "targets",
+      "required": false,
+      "private": false
+     },
+     "targets": {
+      "name": "Targets",
+      "type": "list:string",
+      "map_to": "targets",
+      "delim": [
+       "/"
+      ],
+      "group": "{'target_email'}",
+      "required": false,
+      "private": false
+     },
+     "schema": {
+      "name": "Schema",
+      "type": "choice:string",
+      "required": true,
+      "values": [
+       "mailto",
+       "mailtos"
+      ],
+      "map_to": "schema",
+      "private": false
+     }
+    }
+   },
+   "attachment_support": true,
+   "category": "native",
+   "protocols": [
+    "mailto"
+   ],
+   "secure_protocols": [
+    "mailtos"
+   ]
+  }
+ ]
+}

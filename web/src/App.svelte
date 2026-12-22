@@ -3,7 +3,7 @@
   import Overview from './pages/Overview.svelte'
   import Update from './pages/Update.svelte'
   import Domain from './pages/Domain.svelte'
-  import Email from './pages/Email.svelte'
+  import Notifications from './pages/Notifications.svelte'
   import Certificates from './pages/Certificates.svelte'
   import VerifyCertificate from './pages/VerifyCertificate.svelte'
   import Diagnostics from './pages/Diagnostics.svelte'
@@ -14,7 +14,9 @@
   type Page = { path: string; label: string; component: Component; parent?: string }
   const pages: Page[] = [
     { path: '/', label: 'Overview', component: Overview },
-    { path: '/email', label: 'Email', component: Email },
+    { path: '/notifications', label: 'Notifications', component: Notifications },
+    // The page's former address: the Overview's email tile still leads here.
+    { path: '/email', label: 'Notifications', component: Notifications, parent: '/notifications' },
     { path: '/update', label: 'Update', component: Update },
     { path: '/domain', label: 'Domain', component: Domain },
     { path: '/certificates', label: 'Certificates', component: Certificates },

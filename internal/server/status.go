@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strconv"
 	"sync"
 	"time"
 
@@ -184,15 +183,9 @@ func (s *Server) handleMailTest(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "no account email is configured on this box (EMAIL in the mesh .env)")
 		return
 	}
-	s.mailMu.Lock()
-	if wait := testMailEvery - time.Since(s.lastTestMail); wait > 0 {
-		s.mailMu.Unlock()
-		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
-		writeError(w, http.StatusTooManyRequests, "a test email was just sent; wait a minute before sending another")
+	if !s.takeTestMail(w) {
 		return
 	}
-	s.lastTestMail = time.Now()
-	s.mailMu.Unlock()
 
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()

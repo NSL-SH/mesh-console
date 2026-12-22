@@ -20,6 +20,7 @@ import (
 	"github.com/nsl-sh/mesh-console/internal/dockerx"
 	"github.com/nsl-sh/mesh-console/internal/mail"
 	"github.com/nsl-sh/mesh-console/internal/meshenv"
+	"github.com/nsl-sh/mesh-console/internal/notify"
 	"github.com/nsl-sh/mesh-console/internal/update"
 )
 
@@ -51,6 +52,9 @@ type Server struct {
 	mailer       mail.Sender
 	mailMu       sync.Mutex
 	lastTestMail time.Time
+
+	// notify manages the owner's notification channels; nil without Docker.
+	notify *notify.Client
 }
 
 type identityCache struct {
@@ -78,6 +82,7 @@ func newServer(cfg config.Config) *Server {
 		log.Printf("docker unavailable: %v", err)
 	} else {
 		s.docker = d
+		s.notify = &notify.Client{Exec: d, Container: cfg.MailContainer}
 	}
 	return s
 }
@@ -122,6 +127,11 @@ func (s *Server) routes(uiFS fs.FS) http.Handler {
 		api.Get("/mail/forward", s.handleMailForward)
 		api.Post("/mail/forward", s.handleSetMailForward)
 		api.Delete("/mail/forward", s.handleClearMailForward)
+		api.Get("/notifications", s.handleNotifications)
+		api.Get("/notifications/services", s.handleNotificationServices)
+		api.Post("/notifications/channels", s.handleSetChannel)
+		api.Delete("/notifications/channels/{name}", s.handleRemoveChannel)
+		api.Post("/notifications/channels/{name}/test", s.handleTestChannel)
 		api.Get("/migration", s.handleMigration)
 		api.Post("/migration/key", s.handleMigrationKey)
 		api.Post("/migration/preflight", s.handleMigrationPreflight)

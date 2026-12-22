@@ -276,7 +276,7 @@ func email(in Inputs, add addFn) Tile {
 	case m.LastStatus == "":
 		return Tile{Level: Unknown, Label: "Nothing sent yet", Link: link}
 	case m.LastStatus == "failed" || m.LastStatus == "rate_limited":
-		add(Warn, Email, link, "The last email an app tried to send was not delivered. Open Email for the reason.")
+		add(Warn, Email, link, "The last email an app tried to send was not delivered. Open Notifications for the reason.")
 		return Tile{Level: Warn, Label: "Last email failed", At: m.LastAt, Link: link}
 	case m.LastStatus == "skipped":
 		add(Warn, Email, link, "Emails from your apps are accepted but not delivered: the mail service is not configured on the server side.")

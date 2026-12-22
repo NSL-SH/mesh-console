@@ -143,10 +143,24 @@ func (c *Client) ImageOf(ctx context.Context, name string) (string, error) {
 	return info.Config.Image, nil
 }
 
+// ExitError is a command that ran in a container and failed.
+type ExitError struct {
+	Code   int
+	Stderr string
+}
+
+func (e *ExitError) Error() string { return fmt.Sprintf("exit %d: %s", e.Code, e.Stderr) }
+
 // Exec runs argv in a running container and returns stdout.
 func (c *Client) Exec(ctx context.Context, name string, argv []string) (string, error) {
+	return c.ExecInput(ctx, name, argv, "")
+}
+
+// ExecInput is Exec with input on stdin: the place for secrets, since argv shows in
+// `ps` and in Docker's events.
+func (c *Client) ExecInput(ctx context.Context, name string, argv []string, input string) (string, error) {
 	created, err := c.cli.ContainerExecCreate(ctx, name, container.ExecOptions{
-		Cmd: argv, AttachStdout: true, AttachStderr: true,
+		Cmd: argv, AttachStdin: input != "", AttachStdout: true, AttachStderr: true,
 	})
 	if err != nil {
 		return "", err
@@ -156,8 +170,21 @@ func (c *Client) Exec(ctx context.Context, name string, argv []string) (string, 
 		return "", err
 	}
 	defer att.Close()
+	// Reading the stream ignores ctx: closing it is what ends a command that hangs.
+	defer context.AfterFunc(ctx, att.Close)()
+	if input != "" {
+		if _, err := io.WriteString(att.Conn, input); err != nil {
+			return "", err
+		}
+		if err := att.CloseWrite(); err != nil {
+			return "", err
+		}
+	}
 	var out, errBuf bytes.Buffer
 	if _, err := stdcopy.StdCopy(&out, &errBuf, att.Reader); err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
 		return "", err
 	}
 	insp, err := c.cli.ContainerExecInspect(ctx, created.ID)
@@ -165,7 +192,7 @@ func (c *Client) Exec(ctx context.Context, name string, argv []string) (string, 
 		return "", err
 	}
 	if insp.ExitCode != 0 {
-		return out.String(), fmt.Errorf("exit %d: %s", insp.ExitCode, strings.TrimSpace(errBuf.String()))
+		return out.String(), &ExitError{Code: insp.ExitCode, Stderr: strings.TrimSpace(errBuf.String())}
 	}
 	return out.String(), nil
 }

@@ -352,6 +352,44 @@ export interface MailInfo {
   statsError?: string
 }
 
+/** GET /api/notifications, and every change to a channel (internal/server/notifications.go). */
+export interface NotificationChannel {
+  name: string
+  builtin: boolean
+  service: string
+  tags: string[]
+  enabled: boolean
+  /** Unix seconds. */
+  lastOk: number | null
+  lastError: string | null
+  lastErrorAt: number | null
+}
+
+export interface Notifications {
+  supported: boolean
+  message?: string
+  channels: NotificationChannel[]
+  endpoint: string
+  ownerEmail?: string
+}
+
+export interface NotificationField {
+  key: string
+  label: string
+  required: boolean
+  secret: boolean
+  list: boolean
+  options?: string[]
+}
+
+export interface NotificationService {
+  id: string
+  name: string
+  help?: string
+  secure: boolean
+  methods: { fields: NotificationField[] }[]
+}
+
 /** GET|POST|DELETE /api/mail/forward (internal/server/mailforward.go). */
 export interface MailForward {
   /** false: the mesh server predates mail forwarding; `message` says so */

@@ -7,7 +7,7 @@ Served at `mesh-console-${DOMAIN}`, behind an AppShield gate, admins only.
 | Page | Shows | Acts |
 |---|---|---|
 | **Overview** | Domain, public IP, one verdict (**All good / Needs attention / Not working**) and four tiles — internet access, updates, services, email — with plain-language issues. Computed server-side by `internal/status` (`GET /api/status`). **Usage reporting** card: on/off, where reports go, the apps collected today and when they were last sent (`GET /api/usage-report`) | Turn usage reporting on / off |
-| **Email** | Where app mail goes and the address it is sent as (`<app>.<domainName>@<serverDomain>`); SMTP settings for apps; activity (sent / failed / not delivered, per app, recent) read from the mail relay | **Send a test email** — always to the account `EMAIL`, at most one a minute |
+| **Notifications** | The owner's channels (email by default, others through [Apprise](https://appriseit.com/services/)) and whether each works; where apps post notifications. Below, email from apps: where app mail goes and the address it is sent as (`<app>.<domainName>@<serverDomain>`); SMTP settings for apps; activity (sent / failed / not delivered, per app, recent) read from the mail relay | **Send a test email** — always to the account `EMAIL`, at most one a minute. Add, test, turn on / off, reconnect and remove channels |
 | **Update** | Installed template commit vs latest on the `UPDATE_URL` branch; auto-update / cron settings; last self-check runs step by step; raw log | **Update now** = run the self-check |
 | **Domain** | Domain, its `ip.<zone>` / sslip.io names (flags a missing `IP_ZONE`), root-domain default app, custom-domain DNS help | Change the default app (container + port) |
 | **Certificates** | The mesh certificate (box domain + `*.<IP_ZONE>`) and, for every sslip.io address Caddy serves (running containers' `caddy`/`caddy_N` labels + the root sslip.io block), the certificate it actually presents — Let's Encrypt, fallback (internal CA) or none — from a TLS handshake with Caddy over `pcs`. Expiry is judged against each cert's own lifetime. For a non-Let's-Encrypt address, the reason is read from Caddy's last 14 days of log. On demand only (`GET /api/certificates`), never polled | **Check again** |
@@ -100,7 +100,7 @@ browser ─► mesh-router-caddy ─► mesh-console (AppShield gate, OIDC_REQUI
 | `RUNNER_IMAGE` | — | Override that lookup |
 | `TUNNEL_CONTAINER` | `mesh-router-tunnel` | Where `wg show` runs |
 | `CADDY_HOST` | `mesh-router-caddy` | Caddy's container (= hostname on `pcs`): target of the root-domain probe and the certificate handshakes, and whose log explains failed issuances |
-| `MAIL_CONTAINER` | `smtp` | The mail relay whose activity the Email page shows |
+| `MAIL_CONTAINER` | `smtp` | The mail gateway whose activity and channels the Notifications page shows. Channels need 2.1.0; they are managed with `docker exec … channels`, their tokens sent on stdin and never read back |
 | `SMTP_ADDR` | `smtp:587` | Where the test email is sent |
 | `TZ` | host `/etc/localtime` | Timezone the self-check log (written in host local time) is parsed in. The template bind-mounts `/etc/localtime` instead of setting it |
 | `LISTEN_ADDR` | `:8080` | |
