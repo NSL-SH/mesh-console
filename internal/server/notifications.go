@@ -192,7 +192,7 @@ func (s *Server) writeChannels(ctx context.Context, w http.ResponseWriter, chs [
 	}
 	out := map[string]any{"supported": true, "channels": views, "endpoint": notify.Endpoint}
 	if rules != nil {
-		out["rules"], out["apps"] = rules.Rules, rules.Apps
+		out["rules"], out["apps"], out["mailRules"] = rules.Rules, rules.Apps, rules.Mail
 	}
 	if env, err := s.env(); err == nil {
 		out["ownerEmail"] = orDefault(env.Get("SMTP_TO"), env.Get("EMAIL"))

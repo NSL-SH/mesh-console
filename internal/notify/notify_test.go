@@ -149,6 +149,16 @@ func TestRulesNeedANewerGateway(t *testing.T) {
 	}
 }
 
+func TestRemoveRule(t *testing.T) {
+	for app, ok := range map[string]bool{"*": true, "*mail": true, "backup": true, "--x y": false, "": false} {
+		f := &fakeExec{version: "2.3.0", out: `{"rules":[],"apps":[],"mail":true}`}
+		r, err := (&Client{Exec: f}).RemoveRule(context.Background(), app)
+		if ok != (err == nil) || ok && !r.Mail {
+			t.Errorf("%q: %+v, %v", app, r, err)
+		}
+	}
+}
+
 func TestSecretGoesOnStdinOnly(t *testing.T) {
 	f := &fakeExec{version: "2.1.0"}
 	if _, err := (&Client{Exec: f}).Set(context.Background(), Change{Name: "x", URL: "tgram://hunter2"}); err != nil {

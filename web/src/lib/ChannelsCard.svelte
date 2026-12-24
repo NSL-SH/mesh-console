@@ -124,8 +124,8 @@
       {/key}
     {/if}
     <p class="subtle small foot">
-      If a channel keeps failing, the notification is sent to your email instead. Emails your apps send themselves, such
-      as password resets and invitations, always stay emails.
+      If a channel keeps failing, the notification is sent to your email instead. Emails your apps send, such as password
+      resets, stay emails{info.mailRules ? ' unless a rule below sends them elsewhere' : ''}.
     </p>
     <details>
       <summary class="small">Connect an app</summary>

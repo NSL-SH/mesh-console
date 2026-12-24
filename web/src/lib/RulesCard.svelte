@@ -4,14 +4,15 @@
   import { api, type Notifications } from './api'
   import { ago } from './format'
 
-  // Which channels an app's notifications go to. The gateway applies the rules
-  // (mail_gateway/channels.py, targets); this only edits them.
+  // Which channels an app's notifications, and its mail to the owner, go to. The gateway
+  // applies the rules (mail_gateway/channels.py, targets and mail_targets); this only edits them.
 
   let { info, onchange }: { info: Notifications; onchange: (n: Notifications) => void } = $props()
 
   const DEFAULT = '*'
+  const MAIL = '*mail'
 
-  // The row being edited: an app, DEFAULT, or '' for a new exception.
+  // The row being edited: an app, DEFAULT, MAIL, or '' for a new exception.
   let editing = $state<string | null>(null)
   let app = $state('')
   let picked = $state<string[]>([])
@@ -21,9 +22,23 @@
 
   const rules = $derived(info.rules ?? [])
   const fallback = $derived(rules.find((r) => r.app === DEFAULT))
-  const exceptions = $derived(rules.filter((r) => r.app !== DEFAULT))
+  const mail = $derived(rules.find((r) => r.app === MAIL))
+  const exceptions = $derived(rules.filter((r) => r.app !== DEFAULT && r.app !== MAIL))
+  // Also what a new exception covers.
+  const what = $derived(info.mailRules ? 'Everything' : 'Notifications')
+  const coversMail = $derived(!!info.mailRules && editing !== DEFAULT)
   const suggestions = $derived((info.apps ?? []).filter((a) => !rules.some((r) => r.app === a.name)))
   const cleanApp = $derived(app.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20))
+
+  const discarded = $derived(
+    editing === DEFAULT
+      ? 'notifications without their own rule'
+      : editing === MAIL
+        ? 'emails to you without their own rule'
+        : info.mailRules
+          ? "this app's notifications and emails to you"
+          : "this app's notifications",
+  )
 
   const label = (name: string) => (name === 'email' ? 'Email' : name)
   const isOn = (name: string) => info.channels.some((c) => c.name === name && c.enabled)
@@ -31,10 +46,11 @@
   function edit(key: string) {
     editing = key
     error = ''
-    app = key === DEFAULT ? '' : key
+    app = key === DEFAULT || key === MAIL ? '' : key
     const rule = rules.find((r) => r.app === key)
     everywhere = key === DEFAULT && !rule
-    picked = rule ? [...rule.channels] : info.channels.filter((c) => c.enabled).map((c) => c.name)
+    if (key === MAIL && !rule) picked = ['email']
+    else picked = rule ? [...rule.channels] : info.channels.filter((c) => c.enabled).map((c) => c.name)
   }
 
   async function run(call: () => Promise<Notifications>) {
@@ -71,16 +87,16 @@
   }
 </script>
 
-{#snippet targets(names: string[])}
+{#snippet targets(names: string[], mail = false)}
   {#if !names.length}
     <Pill tone="warn">Nowhere</Pill>
   {:else}
     <span class="targets">
       {#each names as n (n)}
-        {#if isOn(n)}<Pill tone="info">{label(n)}</Pill>{:else}<Pill>{label(n)} (off)</Pill>{/if}
+        {#if isOn(n) || (mail && names.length === 1 && n === 'email')}<Pill tone="info">{label(n)}</Pill>{:else}<Pill>{label(n)} (off)</Pill>{/if}
       {/each}
     </span>
-    {#if !names.some(isOn)}
+    {#if !names.some(isOn) && !(mail && names.join() === 'email')}
       <div class="small warn-text">All of these are off, so this rule is ignored for now.</div>
     {/if}
   {/if}
@@ -97,8 +113,8 @@
         </datalist>
         <span class="subtle small">
           {#if app && cleanApp !== app}Will be saved as “{cleanApp}”.
-          {:else if suggestions.length}Apps that have sent a notification are suggested.
-          {:else}The name the app gives when it sends a notification.{/if}
+          {:else if suggestions.length}Apps that have sent {info.mailRules ? 'something' : 'a notification'} are suggested.
+          {:else}The name the app gives when it sends {info.mailRules ? 'an email or a notification' : 'a notification'}.{/if}
         </span>
       </label>
     {/if}
@@ -118,8 +134,12 @@
     </fieldset>
     {#if !everywhere && !picked.length}
       <p class="small warn-text">
-        Nothing is selected: {editing === DEFAULT ? 'notifications without their own rule' : "this app's notifications"} will be
-        discarded.
+        Nothing is selected: {discarded} will be discarded{coversMail ? ', including password resets and sign-in codes' : ''}.
+      </p>
+    {:else if coversMail && picked.some((p) => p !== 'email')}
+      <p class="small subtle">
+        Password resets and sign-in codes {editing === MAIL ? 'from your apps' : 'from this app'} will also be readable there. Emails
+        with files or a long text are always emailed too.
       </p>
     {/if}
     {#if error}<p class="error small" role="alert">{error}</p>{/if}
@@ -141,17 +161,9 @@
       <table>
         <thead><tr><th>Received from</th><th>Goes to</th><th><span class="sr">Actions</span></th></tr></thead>
         <tbody>
-          <tr>
-            <td>Emails sent by apps <div class="subtle small mono">smtp:587</div></td>
-            <td>
-              <Pill tone="info">Email</Pill>
-              <div class="subtle small">Always, to whoever each email is addressed to</div>
-            </td>
-            <td></td>
-          </tr>
           {#each exceptions as r (r.app)}
             <tr>
-              <td>Notifications from <strong>{r.app}</strong></td>
+              <td>{what} from <strong>{r.app}</strong></td>
               {#if editing === r.app}
                 <td colspan="2">{@render editor()}</td>
               {:else}
@@ -167,10 +179,29 @@
           {/each}
           {#if editing === ''}
             <tr>
-              <td>Notifications from an app</td>
+              <td>{what} from an app</td>
               <td colspan="2">{@render editor()}</td>
             </tr>
           {/if}
+          <tr>
+            <td>
+              {#if info.mailRules}{exceptions.length ? 'All other emails to you' : 'Emails to you'}{:else}Emails sent by apps{/if}
+              <div class="subtle small mono">smtp:587</div>
+            </td>
+            {#if editing === MAIL}
+              <td colspan="2">{@render editor()}</td>
+            {:else}
+              <td>
+                {@render targets(mail?.channels ?? ['email'], true)}
+                {#if !info.mailRules}<div class="subtle small">Always, to whoever each email is addressed to</div>{/if}
+              </td>
+              <td class="end">
+                {#if info.mailRules}
+                  <div class="buttons"><button onclick={() => edit(MAIL)} disabled={busy}>Change</button></div>
+                {/if}
+              </td>
+            {/if}
+          </tr>
           <tr>
             <td>{exceptions.length ? 'All other notifications' : 'Notifications'} <div class="subtle small mono">notification:8080</div></td>
             {#if editing === DEFAULT}
@@ -185,6 +216,12 @@
         </tbody>
       </table>
     </div>
+    {#if info.mailRules}
+      <p class="subtle small foot">
+        “You” is {info.ownerEmail || 'the owner of this box'}. Emails to anyone else, such as invitations, are always
+        emailed to them.
+      </p>
+    {/if}
     {#if error && editing === null}<p class="error">{error}</p>{/if}
   {/if}
 </Card>
@@ -192,6 +229,9 @@
 <style>
   td {
     padding: 0.65rem 0.5rem;
+  }
+  .foot {
+    margin: 0.8rem 0 0;
   }
   .targets,
   .buttons {

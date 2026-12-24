@@ -64,8 +64,8 @@ type Change struct {
 	Enabled *bool     `json:"enabled,omitempty"`
 }
 
-// Rule sends an app's notifications to chosen channels; none means nowhere. App "*"
-// stands for every app without a rule.
+// Rule sends what an app sends to chosen channels; none means nowhere. App "*" stands
+// for the notifications, and "*mail" for the mail, of every app without a rule.
 type Rule struct {
 	App      string   `json:"app"`
 	Channels []string `json:"channels"`
@@ -78,6 +78,8 @@ type Rules struct {
 		Name string  `json:"name"`
 		Last float64 `json:"last"`
 	} `json:"apps"`
+	// Mail tells that rules apply to mail too (gateway 2.3).
+	Mail bool `json:"mail"`
 }
 
 type Client struct {
@@ -119,7 +121,7 @@ func (c *Client) SetRule(ctx context.Context, r Rule) (*Rules, error) {
 	return c.rules(ctx, string(in), "set")
 }
 
-var validApp = regexp.MustCompile(`^(\*|[a-z0-9-]{1,20})$`)
+var validApp = regexp.MustCompile(`^(\*|\*mail|[a-z0-9-]{1,20})$`)
 
 func (c *Client) RemoveRule(ctx context.Context, app string) (*Rules, error) {
 	if !validApp.MatchString(app) {
