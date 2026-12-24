@@ -371,6 +371,10 @@ export interface Notifications {
   channels: NotificationChannel[]
   endpoint: string
   ownerEmail?: string
+  /** Absent when the gateway is too old for rules. App "*" is every app without one; no channel is nowhere. */
+  rules?: { app: string; channels: string[] }[]
+  /** Apps that have sent a notification, latest first. */
+  apps?: { name: string; last: number }[]
 }
 
 export interface NotificationField {

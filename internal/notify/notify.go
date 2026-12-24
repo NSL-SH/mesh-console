@@ -31,7 +31,7 @@ const Endpoint = "http://notification:8080/notify"
 const EmailChannel = "email"
 
 // ErrUnsupported means the box runs a mail gateway without notifications.
-var ErrUnsupported = errors.New("this box's mail gateway is too old for notifications; update the box first")
+var ErrUnsupported = errors.New("this box's mail gateway is too old for this; update the box first")
 
 // Execer runs a command in a container (dockerx.Client).
 type Execer interface {
@@ -64,6 +64,22 @@ type Change struct {
 	Enabled *bool     `json:"enabled,omitempty"`
 }
 
+// Rule sends an app's notifications to chosen channels; none means nowhere. App "*"
+// stands for every app without a rule.
+type Rule struct {
+	App      string   `json:"app"`
+	Channels []string `json:"channels"`
+}
+
+// Rules also lists the apps that have sent a notification, for the owner to pick from.
+type Rules struct {
+	Rules []Rule `json:"rules"`
+	Apps  []struct {
+		Name string  `json:"name"`
+		Last float64 `json:"last"`
+	} `json:"apps"`
+}
+
 type Client struct {
 	Exec      Execer
 	Container string
@@ -92,6 +108,38 @@ func (c *Client) Test(ctx context.Context, name string) ([]Channel, error) {
 	return c.named(ctx, "test", name)
 }
 
+// Rules answers ErrUnsupported on a gateway before 2.2, which only has channels.
+func (c *Client) Rules(ctx context.Context) (*Rules, error) { return c.rules(ctx, "", "list") }
+
+func (c *Client) SetRule(ctx context.Context, r Rule) (*Rules, error) {
+	in, err := json.Marshal(r)
+	if err != nil {
+		return nil, err
+	}
+	return c.rules(ctx, string(in), "set")
+}
+
+var validApp = regexp.MustCompile(`^(\*|[a-z0-9-]{1,20})$`)
+
+func (c *Client) RemoveRule(ctx context.Context, app string) (*Rules, error) {
+	if !validApp.MatchString(app) {
+		return nil, &Refused{"there is no such rule"}
+	}
+	return c.rules(ctx, "", "remove", app)
+}
+
+func (c *Client) rules(ctx context.Context, input string, args ...string) (*Rules, error) {
+	out, err := c.exec(ctx, 2, input, append([]string{"rules"}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	var r Rules
+	if err := json.Unmarshal([]byte(out), &r); err != nil {
+		return nil, fmt.Errorf("unexpected answer from the mail gateway: %w", err)
+	}
+	return &r, nil
+}
+
 // ValidName is the gateway's own rule. Checked here too because a name is an argument.
 var ValidName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 
@@ -103,7 +151,7 @@ func (c *Client) named(ctx context.Context, verb, name string) ([]Channel, error
 }
 
 func (c *Client) run(ctx context.Context, input string, args ...string) ([]Channel, error) {
-	out, err := c.exec(ctx, input, args...)
+	out, err := c.exec(ctx, 1, input, append([]string{"channels"}, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -114,21 +162,25 @@ func (c *Client) run(ctx context.Context, input string, args ...string) ([]Chann
 	return chs, nil
 }
 
-func (c *Client) exec(ctx context.Context, input string, args ...string) (string, error) {
-	if err := c.supported(ctx); err != nil {
+// exec runs a gateway command that exists from version 2.<minor>.
+func (c *Client) exec(ctx context.Context, minor int, input string, args ...string) (string, error) {
+	if err := c.supported(ctx, minor); err != nil {
 		return "", err
 	}
-	out, err := c.Exec.ExecInput(ctx, c.Container, append([]string{command, "channels"}, args...), input)
+	out, err := c.Exec.ExecInput(ctx, c.Container, append([]string{command}, args...), input)
 	var exit *dockerx.ExitError
 	if errors.As(err, &exit) && exit.Code == 1 {
 		return "", &Refused{exit.Stderr}
+	}
+	if errors.As(err, &exit) && exit.Code == 2 { // unknown command: an older branch build
+		return "", ErrUnsupported
 	}
 	return out, err
 }
 
 // supported asks the version first: before 2.0 the gateway ignored a command it did
 // not know and started a second mail server instead.
-func (c *Client) supported(ctx context.Context) error {
+func (c *Client) supported(ctx context.Context, minor int) error {
 	st, err := mail.ReadStats(ctx, c.Exec, c.Container)
 	if errors.Is(err, mail.ErrUnsupported) {
 		return ErrUnsupported
@@ -136,21 +188,22 @@ func (c *Client) supported(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if !hasChannels(st.Version) {
+	if !since(st.Version, minor) {
 		return ErrUnsupported
 	}
 	return nil
 }
 
-func hasChannels(version string) bool {
-	major, rest, ok := strings.Cut(version, ".")
-	minor, _, _ := strings.Cut(rest, ".")
-	x, err1 := strconv.Atoi(major)
-	y, err2 := strconv.Atoi(minor)
+// since tells whether version is 2.<minor> or later.
+func since(version string, minor int) bool {
+	a, rest, ok := strings.Cut(version, ".")
+	b, _, _ := strings.Cut(rest, ".")
+	x, err1 := strconv.Atoi(a)
+	y, err2 := strconv.Atoi(b)
 	if !ok || err1 != nil || err2 != nil {
 		return version != "" // a branch build ("main")
 	}
-	return x > 2 || x == 2 && y >= 1
+	return x > 2 || x == 2 && y >= minor
 }
 
 // Services lists what a channel can be. It only changes with the gateway's image and
@@ -161,7 +214,7 @@ func (c *Client) Services(ctx context.Context) ([]Service, error) {
 	if c.services != nil && time.Since(c.loadedAt) < 10*time.Minute {
 		return c.services, nil
 	}
-	out, err := c.exec(ctx, "", "services")
+	out, err := c.exec(ctx, 1, "", "channels", "services")
 	if err != nil {
 		return nil, err
 	}

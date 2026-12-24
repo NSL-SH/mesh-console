@@ -128,6 +128,35 @@ func (s *Server) handleTestChannel(w http.ResponseWriter, r *http.Request) {
 	s.writeChannels(ctx, w, chs, err)
 }
 
+func (s *Server) handleSetRule(w http.ResponseWriter, r *http.Request) {
+	var rule notify.Rule
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&rule); err != nil || rule.Channels == nil {
+		writeError(w, http.StatusBadRequest, "invalid request")
+		return
+	}
+	s.changeRules(w, r, func(ctx context.Context) error { _, err := s.notify.SetRule(ctx, rule); return err })
+}
+
+func (s *Server) handleRemoveRule(w http.ResponseWriter, r *http.Request) {
+	app := chi.URLParam(r, "app")
+	s.changeRules(w, r, func(ctx context.Context) error { _, err := s.notify.RemoveRule(ctx, app); return err })
+}
+
+func (s *Server) changeRules(w http.ResponseWriter, r *http.Request, change func(context.Context) error) {
+	if s.notify == nil {
+		writeError(w, http.StatusServiceUnavailable, "docker socket unavailable")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	if err := change(ctx); err != nil {
+		notifyError(w, err)
+		return
+	}
+	chs, err := s.notify.List(ctx)
+	s.writeChannels(ctx, w, chs, err)
+}
+
 // takeTestMail claims the one test email allowed per minute, or answers 429.
 func (s *Server) takeTestMail(w http.ResponseWriter) bool {
 	s.mailMu.Lock()
@@ -146,6 +175,13 @@ func (s *Server) writeChannels(ctx context.Context, w http.ResponseWriter, chs [
 		notifyError(w, err)
 		return
 	}
+	// After the change: removing a channel also changes rules. Absent on a gateway
+	// without rules.
+	rules, rulesErr := s.notify.Rules(ctx)
+	if rulesErr != nil && !errors.Is(rulesErr, notify.ErrUnsupported) {
+		notifyError(w, rulesErr)
+		return
+	}
 	services, _ := s.notify.Services(ctx) // only names: without them the scheme shows
 	views := make([]channelView, len(chs))
 	for i, c := range chs {
@@ -155,6 +191,9 @@ func (s *Server) writeChannels(ctx context.Context, w http.ResponseWriter, chs [
 		}
 	}
 	out := map[string]any{"supported": true, "channels": views, "endpoint": notify.Endpoint}
+	if rules != nil {
+		out["rules"], out["apps"] = rules.Rules, rules.Apps
+	}
 	if env, err := s.env(); err == nil {
 		out["ownerEmail"] = orDefault(env.Get("SMTP_TO"), env.Get("EMAIL"))
 	}

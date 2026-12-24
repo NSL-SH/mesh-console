@@ -2,6 +2,7 @@
   import Card from './Card.svelte'
   import Pill from './Pill.svelte'
   import ChannelForm from './ChannelForm.svelte'
+  import RulesCard from './RulesCard.svelte'
   import { api, type Notifications, type NotificationChannel } from './api'
   import { ago } from './format'
 
@@ -73,7 +74,7 @@
   {:else if !info.supported}
     <p class="subtle">{info.message}</p>
   {:else}
-    <p class="subtle intro">Messages from your server and apps, such as a failed backup, go to every channel that is on.</p>
+    <p class="subtle intro">Messages from your server and apps, such as a failed backup, go to the channels that are on.</p>
     {#if allOff}
       <p class="warn-text">Every channel is off, so notifications are lost. Turn at least one on.</p>
     {/if}
@@ -136,8 +137,14 @@
     {#if error}<p class="error">{error}</p>{/if}
   {/if}
 </Card>
+{#if info?.supported}
+  <div class="rules"><RulesCard {info} onchange={(n) => (info = n)} /></div>
+{/if}
 
 <style>
+  .rules {
+    margin-top: 1rem;
+  }
   .intro {
     margin: 0 0 0.5rem;
   }

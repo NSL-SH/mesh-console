@@ -105,6 +105,7 @@ func TestNameOf(t *testing.T) {
 type fakeExec struct {
 	version string
 	err     error
+	out     string
 	argv    [][]string
 	input   string
 }
@@ -115,6 +116,9 @@ func (f *fakeExec) Exec(_ context.Context, _ string, _ []string) (string, error)
 
 func (f *fakeExec) ExecInput(_ context.Context, _ string, argv []string, input string) (string, error) {
 	f.argv, f.input = append(f.argv, argv), input
+	if f.out != "" {
+		return f.out, f.err
+	}
 	return `[{"name":"email","builtin":true,"tags":[],"enabled":true}]`, f.err
 }
 
@@ -125,6 +129,23 @@ func TestOldGatewayIsNeverSentTheCommand(t *testing.T) {
 		if ok != (err == nil) || ok != (len(f.argv) == 1) || !ok && !errors.Is(err, ErrUnsupported) {
 			t.Errorf("version %q: err %v, commands %v", version, err, f.argv)
 		}
+	}
+}
+
+func TestRulesNeedANewerGateway(t *testing.T) {
+	for version, ok := range map[string]bool{"1.1.0": false, "2.1.0": false, "2.2.0": true, "3.0.0": true, "main": true} {
+		f := &fakeExec{version: version, out: `{"rules":[{"app":"*","channels":[]}],"apps":[{"name":"backup","last":1.5}]}`}
+		r, err := (&Client{Exec: f}).Rules(context.Background())
+		if ok != (err == nil) || ok != (len(f.argv) == 1) || !ok && !errors.Is(err, ErrUnsupported) {
+			t.Errorf("version %q: err %v, commands %v", version, err, f.argv)
+		}
+		if ok && (r.Rules[0].App != "*" || r.Apps[0].Name != "backup") {
+			t.Errorf("got %+v", r)
+		}
+	}
+	f := &fakeExec{version: "main", err: &dockerx.ExitError{Code: 2, Stderr: "unknown command"}}
+	if _, err := (&Client{Exec: f}).Rules(context.Background()); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("older branch build: %v", err)
 	}
 }
 

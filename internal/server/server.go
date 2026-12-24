@@ -132,6 +132,8 @@ func (s *Server) routes(uiFS fs.FS) http.Handler {
 		api.Post("/notifications/channels", s.handleSetChannel)
 		api.Delete("/notifications/channels/{name}", s.handleRemoveChannel)
 		api.Post("/notifications/channels/{name}/test", s.handleTestChannel)
+		api.Post("/notifications/rules", s.handleSetRule)
+		api.Delete("/notifications/rules/{app}", s.handleRemoveRule)
 		api.Get("/migration", s.handleMigration)
 		api.Post("/migration/key", s.handleMigrationKey)
 		api.Post("/migration/preflight", s.handleMigrationPreflight)
