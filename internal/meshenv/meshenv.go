@@ -17,6 +17,10 @@ import (
 
 type Env map[string]string
 
+// ErrNoProvider means the box has no mesh identity: it was never registered with a
+// mesh server.
+var ErrNoProvider = errors.New("PROVIDER_STR is not set")
+
 // Load parses ${meshDir}/.env.
 func Load(meshDir string) (Env, error) {
 	f, err := os.Open(filepath.Join(meshDir, ".env"))
@@ -83,7 +87,7 @@ type Provider struct {
 func (e Env) Provider() (Provider, error) {
 	raw := e.Get("PROVIDER_STR", "PROVIDER")
 	if raw == "" {
-		return Provider{}, errors.New("PROVIDER_STR is not set")
+		return Provider{}, ErrNoProvider
 	}
 	parts := strings.Split(raw, ",")
 	if len(parts) != 3 {

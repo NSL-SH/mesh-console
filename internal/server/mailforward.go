@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nsl-sh/mesh-console/internal/backend"
+	"github.com/nsl-sh/mesh-console/internal/meshenv"
 )
 
 // ---- mail forwarding -------------------------------------------------------
@@ -17,9 +18,10 @@ import (
 // mailed to it (mesh-router-backend UserMail.ts). The setting lives on the server;
 // the console only relays it, signed with the box's PROVIDER_STR signature.
 
-// mailForwardView is what the Email page gets: the backend's view, or why there is none.
+// mailForwardView is what the "Receive email" card gets: the backend's view, or why there is none.
 type mailForwardView struct {
-	// Supported is false when the mesh server has no mail forwarding (older backend).
+	// Supported is false when the box has no mesh server, or one without mail
+	// forwarding (older backend); Message says which.
 	Supported bool   `json:"supported"`
 	Message   string `json:"message,omitempty"`
 	*backend.MailForward
@@ -59,6 +61,12 @@ func (s *Server) mailForwardCall(w http.ResponseWriter, r *http.Request, call ma
 		return
 	}
 	p, err := env.Provider()
+	if errors.Is(err, meshenv.ErrNoProvider) {
+		writeJSON(w, http.StatusOK, mailForwardView{
+			Message: "This box isn't connected to a mesh server, so it can't receive email.",
+		})
+		return
+	}
 	if err != nil {
 		writeError(w, http.StatusConflict, err.Error())
 		return

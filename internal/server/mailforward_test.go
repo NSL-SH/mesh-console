@@ -96,3 +96,19 @@ func TestMailForwardOldBackend(t *testing.T) {
 		t.Fatalf("old backend = %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestMailForwardNoMeshServer(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("DOMAIN=alice.nsl.sh\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h := newServer(config.Config{DevIdentity: "dev", Env: "development", MeshDir: dir}).routes(fstest.MapFS{})
+	rec := do(h, http.MethodGet, "/api/mail/forward", nil)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"supported":false`) ||
+		!strings.Contains(rec.Body.String(), "connected to a mesh server") {
+		t.Fatalf("no mesh server = %d %s", rec.Code, rec.Body)
+	}
+	if strings.Contains(rec.Body.String(), "PROVIDER_STR") {
+		t.Fatal("the response names the raw setting")
+	}
+}
